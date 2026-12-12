@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: tobi/duckdb_motorsport_telemetry
-  ref: 11895b4c1ffd9d217b57c45c02720010908cf693
+  ref: 7e6a89c10f1ed2b2d8f58f86caf3396256882d72
 
 docs:
   hello_world: |
