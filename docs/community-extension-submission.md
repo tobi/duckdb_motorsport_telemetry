@@ -28,7 +28,7 @@ For local validation, use an unsigned DuckDB 2.0.0 session and
 - `tests/integration.sh` checks parser reads, projections, interpolation, units,
   sessions, normalization, MoTeC exports and compressed MTJ round trips. It uses
   synthetic fixtures and the writer from the same pinned telemetry commit.
-- Native telemetry parsers use `7cb37dc61eeb343d99eeeb27a786970ff2ec26bc`.
+- Native telemetry parsers use `v1.3.8` (`c0128f1a`).
   The current library reads JSONL/zstd `.telemetry`; legacy ZIP was removed upstream.
 
 The descriptor excludes Wasm, musl, MinGW and RTools. Native release CI includes

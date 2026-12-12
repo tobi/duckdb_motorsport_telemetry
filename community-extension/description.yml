@@ -1,7 +1,7 @@
 extension:
   name: motorsport_telemetry
   description: Query AiM MP4, Cosworth PDS, MoTeC LD, Racelogic VBOX and .telemetry recordings directly in DuckDB, with stint-aware laps
-  version: 2.0.0
+  version: 2.0.1
   language: Rust
   build: cargo
   license: MIT
