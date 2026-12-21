@@ -19,8 +19,8 @@ dependencies = [
 
 [[package]]
 name = "aim-telemetry"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "blake3",
  "motorsport-telemetry-core",
@@ -115,8 +115,8 @@ checksum = "7c74b8349d32d297c9134b8c88677813a227df8f779daa29bfc29c183fe3dca6"
 
 [[package]]
 name = "cosworth-telemetry"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "motorsport-telemetry-core",
  "thiserror",
@@ -249,8 +249,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys",
+ "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "filetime"
@@ -283,6 +289,17 @@ name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
+
+[[package]]
+name = "getrandom"
+version = "0.2.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "wasi",
+]
 
 [[package]]
 name = "getrandom"
@@ -401,7 +418,7 @@ version = "0.1.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
 dependencies = [
- "getrandom",
+ "getrandom 0.4.3",
  "libc",
 ]
 
@@ -424,6 +441,12 @@ dependencies = [
  "syn 2.0.119",
  "tar",
 ]
+
+[[package]]
+name = "linux-raw-sys"
+version = "0.4.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d26c52dbd32dccf2d10cac7725f8eae5296885fb5703b261f7d0a0739ec807ab"
 
 [[package]]
 name = "linux-raw-sys"
@@ -464,8 +487,8 @@ dependencies = [
 
 [[package]]
 name = "motec-telemetry"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "motorsport-telemetry-core",
  "quick-xml",
@@ -474,8 +497,8 @@ dependencies = [
 
 [[package]]
 name = "motorsport-telemetry"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "aim-telemetry",
  "blake3",
@@ -490,13 +513,14 @@ dependencies = [
  "serde_yaml",
  "telemetry-format",
  "telemetry-passes",
+ "tempfile",
  "thiserror",
 ]
 
 [[package]]
 name = "motorsport-telemetry-core"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "jiff",
  "memmap2",
@@ -506,8 +530,8 @@ dependencies = [
 
 [[package]]
 name = "motorsport-track-atlas"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "serde",
  "serde_json",
@@ -521,6 +545,12 @@ checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
 ]
+
+[[package]]
+name = "once_cell"
+version = "1.21.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "paste"
@@ -594,8 +624,8 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "racelogic-telemetry"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "motorsport-telemetry-core",
  "thiserror",
@@ -620,6 +650,19 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "rustix"
+version = "0.38.44"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fdb5bc1ae2baa591800df16c9ca78619bf65c0488b41b96ccec5d11220d8c154"
+dependencies = [
+ "bitflags 2.13.1",
+ "errno",
+ "libc",
+ "linux-raw-sys 0.4.15",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "rustix"
 version = "1.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190"
@@ -627,8 +670,8 @@ dependencies = [
  "bitflags 2.13.1",
  "errno",
  "libc",
- "linux-raw-sys",
- "windows-sys",
+ "linux-raw-sys 0.12.1",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -746,8 +789,8 @@ dependencies = [
 
 [[package]]
 name = "telemetry-format"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "blake3",
  "itoa",
@@ -755,17 +798,32 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "zip",
  "zmij",
  "zstd",
 ]
 
 [[package]]
 name = "telemetry-passes"
-version = "1.4.1"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.1#8efbad38c34925c779312dc5ae2dd29f57bee1b4"
+version = "1.5.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
 dependencies = [
  "motorsport-telemetry-core",
  "thiserror",
+]
+
+[[package]]
+name = "tempfile"
+version = "3.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a8a559c81686f576e8cd0290cd2a24a2a9ad80c98b3478856500fcbd7acd704"
+dependencies = [
+ "cfg-if",
+ "fastrand",
+ "getrandom 0.2.17",
+ "once_cell",
+ "rustix 0.38.44",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -789,6 +847,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "typed-path"
+version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54ec2755506471f54baf5e4bb5499d8e510cc1caf271270e778a736bd2d7336c"
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -801,10 +865,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 
 [[package]]
+name = "wasi"
+version = "0.11.1+wasi-snapshot-preview1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-sys"
+version = "0.59.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e38bc4d79ed67fd075bcc251a1c39b32a1776bbe92e5bef1f0bf1f8c531853b"
+dependencies = [
+ "windows-targets",
+]
 
 [[package]]
 name = "windows-sys"
@@ -816,13 +895,90 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-targets"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
+dependencies = [
+ "windows_aarch64_gnullvm",
+ "windows_aarch64_msvc",
+ "windows_i686_gnu",
+ "windows_i686_gnullvm",
+ "windows_i686_msvc",
+ "windows_x86_64_gnu",
+ "windows_x86_64_gnullvm",
+ "windows_x86_64_msvc",
+]
+
+[[package]]
+name = "windows_aarch64_gnullvm"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
+
+[[package]]
+name = "windows_aarch64_msvc"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
+
+[[package]]
+name = "windows_i686_gnu"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
+
+[[package]]
+name = "windows_i686_gnullvm"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
+
+[[package]]
+name = "windows_i686_msvc"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
+
+[[package]]
+name = "windows_x86_64_gnu"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
+
+[[package]]
+name = "windows_x86_64_gnullvm"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
+
+[[package]]
+name = "windows_x86_64_msvc"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+
+[[package]]
 name = "xattr"
 version = "1.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32e45ad4206f6d2479085147f02bc2ef834ac85886624a23575ae137c8aa8156"
 dependencies = [
  "libc",
- "rustix",
+ "rustix 1.1.4",
+]
+
+[[package]]
+name = "zip"
+version = "7.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc12baa6db2b15a140161ce53d72209dacea594230798c24774139b54ecaa980"
+dependencies = [
+ "crc32fast",
+ "indexmap",
+ "memchr",
+ "typed-path",
+ "zstd",
 ]
 
 [[package]]

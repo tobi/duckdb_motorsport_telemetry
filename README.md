@@ -8,7 +8,7 @@ A fast, vectorized DuckDB extension and reusable Rust parser workspace for:
 - Pi Research / Cosworth **PDS** (`.pds`)
 - MoTeC i2 **LD** (`.ld`)
 - Racelogic VBOX **VBO** (`.vbo`)
-- **`.telemetry`** recordings written by [motorsport-telemetry-rs](https://github.com/tobi/motorsport-telemetry-rs) — a zstd-compressed MTJ JSONL document; plus `.telemetry.jsonl[.zstd]`
+- **`.telemetry`** recordings written by [motorsport-telemetry-rs](https://github.com/tobi/motorsport-telemetry-rs) — a v3 ZIP archive with zstd-compressed JSONL members (older single-frame MTJ recordings remain readable); plus `.telemetry.jsonl[.zstd]`
 
 The exact model is two relations—channel metadata and native-rate samples—plus a friendly interpolated wide reader. Files are memory-mapped where possible, values decode directly into DuckDB vectors, scans are parallel, and projection pushdown avoids decoding channels a query does not use.
 
@@ -483,7 +483,7 @@ IDs or unmapped names yield NULL in the corresponding column. Ratings are
 Bronze, Silver, Gold, Platinum or `Not Rated`. For a valid ID, an exact
 entry takes priority over the `'*'` entry and then `driver.license`.
 Missing IDs or ratings default to `Not Rated`. These values come from
-[recording metadata](https://github.com/tobi/motorsport-telemetry-rs/blob/v1.4.1/docs/TRACK_YML.md)
+[recording metadata](https://github.com/tobi/motorsport-telemetry-rs/blob/v1.5.0/docs/TRACK_YML.md)
 and are not checked against the FIA register.
 
 Creation-date pruning happens before telemetry files are opened:

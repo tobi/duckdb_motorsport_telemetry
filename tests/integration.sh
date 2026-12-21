@@ -117,7 +117,7 @@ SELECT * FROM telemetry_samples('$fixture', channel_map='$bad_map');" >/dev/null
   fi
 done
 
-# Generate current compressed MTJ using the exact Rust dependency being tested.
+# Generate the default v3 archive using the exact Rust dependency being tested.
 # Always run this coverage; an unrelated or missing global CLI cannot skip it.
 mtj="$fixture_dir/synthetic.telemetry"
 cargo run --locked --quiet -p duckdb-motorsport-telemetry --example generate_recording -- "$fixture" "$mtj"
@@ -127,7 +127,7 @@ SELECT CASE WHEN (SELECT list(kind ORDER BY lap_number) FROM telemetry_laps('$fi
 SELECT CASE WHEN (SELECT list(label ORDER BY lap_number) FROM telemetry_laps('$fixture')) = ['S1 out','S1 L2','S1 L3','S1 L4','S1 in'] THEN true ELSE error('lap labels wrong') END;
 SELECT CASE WHEN (SELECT flying_lap_count FROM telemetry_file_metadata('$fixture')) = 3 THEN true ELSE error('flying_lap_count wrong') END;
 SELECT CASE WHEN (SELECT fastest_lap_label FROM telemetry_file_metadata('$fixture')) = 'S1 L2' THEN true ELSE error('fastest_lap_label wrong') END;
-SELECT CASE WHEN (SELECT list(kind ORDER BY lap_number) FROM telemetry_laps('$mtj')) = (SELECT list(kind ORDER BY lap_number) FROM telemetry_laps('$fixture')) THEN true ELSE error('.telemetry (zstd MTJ) laps differ from source') END;
+SELECT CASE WHEN (SELECT list(kind ORDER BY lap_number) FROM telemetry_laps('$mtj')) = (SELECT list(kind ORDER BY lap_number) FROM telemetry_laps('$fixture')) THEN true ELSE error('.telemetry (v3 archive) laps differ from source') END;
 SELECT CASE WHEN (SELECT source_format FROM telemetry_file_metadata('$mtj')) = 'pds' THEN true ELSE error('source_format not carried by .telemetry') END;
 SELECT CASE WHEN (SELECT count(*) FROM telemetry_file_metadata('$fixture_dir/*.{pds,telemetry}')) = 2 THEN true ELSE error('brace expansion with telemetry failed') END;
 SELECT CASE WHEN (SELECT round(max(\"Speed\"), 3) FROM read_telemetry('$mtj', rate=1, channels='Speed')) = (SELECT round(max(\"Speed\"), 3) FROM read_telemetry('$fixture', rate=1, channels='Speed')) THEN true ELSE error('.telemetry wide read differs') END;
