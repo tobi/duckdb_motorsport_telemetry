@@ -34,7 +34,7 @@ use table::{
 pub(crate) const VECTOR_SIZE: u64 = 2048;
 const SAMPLES_COLUMN_COUNT: u64 = 10;
 const CHANNELS_COLUMN_COUNT: u64 = 15;
-const SESSION_FIXED_COLUMNS: u64 = 9;
+const SESSION_FIXED_COLUMNS: u64 = 11;
 
 pub(crate) fn ty(id: LogicalTypeId) -> LogicalTypeHandle {
     id
@@ -1280,8 +1280,72 @@ impl TelemetryTable for LapsScan {
 
 // ── read_telemetry_normalized: the blessed channels, one row per instant ──
 
+// Driver IDs are discrete signals. Resolve metadata once per input file, after
+// session ordering, so a shared ID can mean different drivers in different files.
+struct DriverContext {
+    channel: Option<usize>,
+    metadata: telemetry::MetadataMap,
+}
+
+impl DriverContext {
+    fn load(file: &InputFile) -> Result<Self, Box<dyn Error>> {
+        let mut metadata = file.extra_metadata();
+        telemetry::load_track_metadata(file.path(), &telemetry::OpenOptions::default())?
+            .apply_to(&mut metadata);
+        Ok(Self {
+            channel: matching_channel(file.deref(), &["driverid", "driver", "driverindex"]),
+            metadata,
+        })
+    }
+
+    fn write_column(
+        &self,
+        file: &InputFile,
+        column: &str,
+        output: &mut DataChunkHandle,
+        out_col: usize,
+        times: impl Iterator<Item = u64>,
+    ) -> Result<(), Box<dyn Error>> {
+        let mut vector = output.flat_vector(out_col)?;
+        let mut previous = None;
+        let mut text = None;
+        for (row, time) in times.enumerate() {
+            let id = self
+                .channel
+                .and_then(|i| file.sample_at(i, time, false))
+                .filter(|v| v.is_finite());
+            if column == "driver_id" {
+                match id {
+                    Some(value) => vector.typed_slice::<i64>()?[row] = value.round() as i64,
+                    None => vector.set_null(row)?,
+                }
+                continue;
+            }
+            // Cache the current stint, preserving fractional IDs for the lookup.
+            if row == 0 || id != previous {
+                previous = id;
+                text = match column {
+                    "driver_name" => {
+                        id.and_then(|v| telemetry::driver_name_for_id(&self.metadata, v))
+                    }
+                    "driver_license" => Some(telemetry::driver_license_for_id(
+                        &self.metadata,
+                        id.unwrap_or_default(),
+                    )),
+                    _ => unreachable!(),
+                };
+            }
+            match text {
+                Some(value) => vector.insert(row, value)?,
+                None => vector.set_null(row)?,
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Column order of `read_telemetry_normalized` after `time_ns` and the
-/// optional `filename`. Mirrors `telemetry::NormalizedSample`.
+/// optional `filename`. Adds driver context to `telemetry::NormalizedSample`.
 #[cfg(not(target_os = "emscripten"))]
 const NORMALIZED_COLUMNS: &[(&str, LogicalTypeId)] = &[
     ("speed_mps", LogicalTypeId::Double),
@@ -1303,10 +1367,14 @@ const NORMALIZED_COLUMNS: &[(&str, LogicalTypeId)] = &[
     ("longitude_deg", LogicalTypeId::Double),
     ("time_of_day_ns", LogicalTypeId::UBigint),
     ("absolute_time_ns", LogicalTypeId::UBigint),
+    ("driver_id", LogicalTypeId::Bigint),
+    ("driver_name", LogicalTypeId::Varchar),
+    ("driver_license", LogicalTypeId::Varchar),
 ];
 
 #[cfg(not(target_os = "emscripten"))]
 struct NormalizedBind {
+    drivers: Vec<DriverContext>,
     files: Vec<InputFile>,
     ranges: Vec<(u64, u64, u64)>, // start_ns, end_ns, row_count
     rate: u64,
@@ -1380,6 +1448,10 @@ impl TelemetryTable for NormalizedScan {
         }
         bind.set_cardinality(ranges.iter().map(|range| range.2).sum(), true)?;
         Ok(NormalizedBind {
+            drivers: files
+                .iter()
+                .map(DriverContext::load)
+                .collect::<Result<_, _>>()?,
             files,
             ranges,
             rate,
@@ -1427,15 +1499,6 @@ impl TelemetryTable for NormalizedScan {
         };
         let bind = func.get_bind_data();
         let file = &bind.files[segment.file];
-        let normalizer = state.normalizers[segment.file].get_or_init(|| {
-            // SAFETY: the source lives in an `Arc` inside the bind data, which
-            // DuckDB keeps alive for as long as this init data exists; the
-            // heap allocation behind the `Arc` never moves. The normalizer is
-            // dropped with the init data, so the `'static` it claims is never
-            // observed past the bind data's lifetime.
-            let source: &'static dyn TelemetrySource = unsafe { &*Arc::as_ptr(&file.source) };
-            telemetry::TelemetryNormalizer::new(source, source.signal_roles())
-        });
         let start_ns = bind.ranges[segment.file].0;
         let n = segment.len as usize;
         let time_at = |row: usize| -> u64 {
@@ -1444,14 +1507,40 @@ impl TelemetryTable for NormalizedScan {
                 + u128::from(source_row) * 1_000_000_000u128 / u128::from(bind.rate))
                 as u64
         };
-        let samples: Vec<telemetry::NormalizedSample> =
-            (0..n).map(|row| normalizer.sample(time_at(row))).collect();
+        // Driver-only projections need no normalized samples or lap reconstruction.
+        let samples = std::cell::LazyCell::new(|| {
+            let normalizer = state.normalizers[segment.file].get_or_init(|| {
+                // SAFETY: the source lives in an `Arc` inside the bind data, which
+                // DuckDB keeps alive for as long as this init data exists; the
+                // heap allocation behind the `Arc` never moves. The normalizer is
+                // dropped with the init data, so the `'static` it claims is never
+                // observed past the bind data's lifetime.
+                let source: &'static dyn TelemetrySource = unsafe { &*Arc::as_ptr(&file.source) };
+                telemetry::TelemetryNormalizer::new(source, source.signal_roles())
+            });
+            (0..n)
+                .map(|row| normalizer.sample(time_at(row)))
+                .collect::<Vec<_>>()
+        });
         let fixed = 1 + usize::from(bind.include_filename);
         for (out_col, original) in state.projected.iter().copied().enumerate() {
             if out_col >= output.num_columns() {
                 break;
             }
             let original = original as usize;
+            if original >= fixed {
+                let column = NORMALIZED_COLUMNS[original - fixed].0;
+                if matches!(column, "driver_id" | "driver_name" | "driver_license") {
+                    bind.drivers[segment.file].write_column(
+                        file,
+                        column,
+                        output,
+                        out_col,
+                        (0..n).map(time_at),
+                    )?;
+                    continue;
+                }
+            }
             let mut vector = output.flat_vector(out_col)?;
             if original == 0 {
                 let dst = &mut vector.typed_slice::<i64>()?[..n];
@@ -1750,7 +1839,7 @@ struct WideBind {
     session_mode: bool,
     session_key: String,
     session_offsets_ns: Vec<i128>,
-    driver_channels: Vec<Option<usize>>,
+    drivers: Vec<DriverContext>,
     lap_channels: Vec<Option<usize>>,
 }
 
@@ -1912,6 +2001,8 @@ impl TelemetryTable for WideScan {
                 ("video_sync_time", LogicalTypeId::Double),
                 ("driver_id", LogicalTypeId::Bigint),
                 ("lap_number", LogicalTypeId::Bigint),
+                ("driver_name", LogicalTypeId::Varchar),
+                ("driver_license", LogicalTypeId::Varchar),
             ] {
                 bind.add_result_column(name, ty(logical))?;
             }
@@ -1970,10 +2061,14 @@ impl TelemetryTable for WideScan {
             .iter()
             .map(|file| file.clock_offset_ns.unwrap_or(0) - i128::from(session_base_ns))
             .collect::<Vec<_>>();
-        let driver_channels = files
-            .iter()
-            .map(|file| matching_channel(file.deref(), &["driverid", "driver", "driverindex"]))
-            .collect::<Vec<_>>();
+        let drivers = if config.session {
+            files
+                .iter()
+                .map(DriverContext::load)
+                .collect::<Result<_, _>>()?
+        } else {
+            Vec::new()
+        };
         let lap_channels = files
             .iter()
             .map(|file| {
@@ -2034,7 +2129,7 @@ impl TelemetryTable for WideScan {
             session_mode: config.session,
             session_key,
             session_offsets_ns,
-            driver_channels,
+            drivers,
             lap_channels,
         })
     }
@@ -2143,12 +2238,22 @@ impl TelemetryTable for WideScan {
                             }
                         }
                     }
-                    7 | 8 => {
-                        let channel_index = if original == 7 {
-                            bind.driver_channels[segment.file]
-                        } else {
-                            bind.lap_channels[segment.file]
+                    7 | 9 | 10 => {
+                        let column = match original {
+                            7 => "driver_id",
+                            9 => "driver_name",
+                            _ => "driver_license",
                         };
+                        bind.drivers[segment.file].write_column(
+                            file,
+                            column,
+                            output,
+                            out_col,
+                            (0..n).map(file_time_ns),
+                        )?;
+                    }
+                    8 => {
+                        let channel_index = bind.lap_channels[segment.file];
                         let mut vector = output.flat_vector(out_col)?;
                         for row in 0..n {
                             match channel_index

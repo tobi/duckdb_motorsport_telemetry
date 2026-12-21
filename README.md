@@ -273,6 +273,7 @@ where the source has no trustworthy signal for it.
 | `lap_time_s` | s since the lap started |
 | `latitude_deg`, `longitude_deg` | WGS84 degrees |
 | `time_of_day_ns`, `absolute_time_ns` | source clock |
+| `driver_id`, `driver_name`, `driver_license` | recorded ID, mapped name and FIA rating |
 
 Named arguments: `rate` (1–5000, default 100), `start_ns`, `end_ns`,
 `filename`, `create_date_from`, `create_date_to`. Not available in the Wasm
@@ -437,7 +438,7 @@ function errors instead of silently combining them.
 ```sql
 SELECT time_ns, source_file, file_time_ns,
        video_file_index, video_frame_index, video_sync_time,
-       driver_id, lap_number, "GPS Speed"
+       driver_id, driver_name, driver_license, lap_number, "GPS Speed"
 FROM read_telemetry_session(
     'race/**/*.mp4',
     rate := 20,
@@ -459,9 +460,31 @@ exposes its native `avifileindex`/`avisynctime` as
 `video_file_index`/`video_sync_time`; no frame number is invented without an
 internally available frame timeline.
 
-`driver_id` and `lap_number` come from internal telemetry channels, not the
-filename. The session relation therefore remains valid when recordings are
-renamed.
+The session reader takes `driver_id` and `lap_number` from the recording.
+The native session and normalized readers look up `driver_name` and
+`driver_license` for each driver ID. Put a `TRACK.yml` beside the recording
+to supply mappings or override embedded MTJ metadata.
+
+```yaml
+driver:
+  mappings: {1: Alex, 2: Sam}
+  licenses: {1: Bronze, 2: Gold}
+```
+
+```sql
+SELECT driver_id, driver_name, driver_license, max(speed_mps) AS top_speed
+FROM read_telemetry_normalized('race.vbo', rate := 20)
+GROUP BY ALL;
+```
+
+IDs are sampled without interpolation. The SQL ID remains a rounded BIGINT.
+Lookups use the original numeric value, including fractional codes. Missing
+IDs or unmapped names yield NULL in the corresponding column. Ratings are
+Bronze, Silver, Gold, Platinum or `Not Rated`. For a valid ID, an exact
+entry takes priority over the `'*'` entry and then `driver.license`.
+Missing IDs or ratings default to `Not Rated`. These values come from
+[recording metadata](https://github.com/tobi/motorsport-telemetry-rs/blob/v1.4.1/docs/TRACK_YML.md)
+and are not checked against the FIA register.
 
 Creation-date pruning happens before telemetry files are opened:
 
@@ -903,7 +926,7 @@ con.execute("INSTALL AND LOAD '/path/motorsport_telemetry.duckdb_extension'")
 print(con.sql("SELECT * FROM telemetry_metadata('run.vbo')"))
 ```
 
-The signed Community Extension was first published via [upstream PR #2363](https://github.com/duckdb/community-extensions/pull/2363). The v2.0.0 descriptor is prepared in [`community-extension/description.yml`](community-extension/description.yml) for a follow-up PR; the release path remains useful for offline installs and historical versions, while this descriptor excludes DuckDB-Wasm, musl, MinGW, and RTools and the standalone repository remains the path for the separate DuckDB-Wasm build.
+The signed Community Extension was first published via [upstream PR #2363](https://github.com/duckdb/community-extensions/pull/2363). The [v2.0.0 update](https://github.com/duckdb/community-extensions/pull/3229) introduced C API v2. The current [descriptor](community-extension/description.yml) targets native builds. The release path remains useful for offline installs and historical versions, while this descriptor excludes DuckDB-Wasm, musl, MinGW, and RTools and the standalone repository remains the path for the separate DuckDB-Wasm build.
 
 ## Build from source
 

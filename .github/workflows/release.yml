@@ -30,7 +30,7 @@ jobs:
           - os: windows-latest
             platform: windows_amd64
             library: target/release/motorsport_telemetry.dll
-          - os: macos-14
+          - os: macos-latest
             platform: osx_arm64
             library: target/release/libmotorsport_telemetry.dylib
     runs-on: ${{ matrix.os }}

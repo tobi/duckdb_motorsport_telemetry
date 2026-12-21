@@ -268,7 +268,7 @@ pub fn register<T: TelemetryTable>(
         "telemetry_laps" => "Session-monotonic laps, stints and lap kinds from telemetry files.",
         "telemetry_file_metadata" => "File identity, track, session and lap summaries.",
         "telemetry_session_metadata" => "Groups related telemetry files into sessions.",
-        "read_telemetry_normalized" => "Normalized telemetry channels at each native instant.",
+        "read_telemetry_normalized" => "Normalized telemetry at the requested rate with driver IDs, names and FIA ratings.",
         "write_telemetry" => {
             "Exports telemetry to MoTeC LD with optional channel and unit mappings."
         }
@@ -279,7 +279,7 @@ pub fn register<T: TelemetryTable>(
             "Discover canonical telemetry units, aliases and compatible dimensions."
         }
         "read_telemetry_session" => {
-            "Synchronized wide telemetry across related files in a session."
+            "Synchronized wide telemetry with driver IDs, names and FIA ratings across session files."
         }
         _ => "Projected wide telemetry with type-aware interpolation and optional unit tags.",
     };

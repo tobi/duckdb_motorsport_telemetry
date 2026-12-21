@@ -158,6 +158,26 @@ SELECT CASE WHEN (SELECT list_has_all(parameters, ['channel','start_ns','end_ns'
 SELECT CASE WHEN (SELECT list_has_all(parameters, ['channels','channel_map']) FROM duckdb_functions() WHERE function_name = 'telemetry_metadata') THEN true ELSE error('telemetry_metadata named arguments missing') END;
 " >/dev/null
 
+# Exercise a driver change inside one vector, file-specific overlays and a missing ID.
+sed -e 's/distance lap$/distance driver_id/' -e 's/10.0 1.0$/10.0 2.0/' \
+    -e 's/20.0 1.0$/20.0 2.0/' "$vbo_fixture" > "$fixture_dir/drivers.vbo"
+cat > "$fixture_dir/TRACK.yml" <<'YAML'
+driver:
+  mappings: {1: Alex, 2: Sam, 3: Lee}
+  licenses: {1: Bronze, 2: Gold, 3: Silver}
+overrides:
+  - match: synthetic.mp4
+    metadata:
+      driver:
+        licenses: {3: Platinum}
+YAML
+"$DUCKDB" -no-agent -unsigned -bail -c "LOAD '$EXTENSION';
+SELECT CASE WHEN (SELECT list(driver_license ORDER BY time_ns) FROM read_telemetry_normalized('$fixture_dir/drivers.vbo', rate=2)) = ['Bronze','Gold','Gold','Bronze'] THEN true ELSE error('driver change lookup') END;
+SELECT CASE WHEN (SELECT driver_license = 'Platinum' AND driver_name = 'Lee' AND driver_id = 3 AND speed_mps > 0 FROM read_telemetry_normalized('$aim_fixture', rate=10, filename=true) LIMIT 1) THEN true ELSE error('normalized driver context') END;
+SELECT CASE WHEN (SELECT driver_license = 'Platinum' AND driver_name = 'Lee' AND driver_id = 3 AND RPM = 1234.5 FROM read_telemetry_session('$aim_fixture', rate=10, channels='RPM') LIMIT 1) THEN true ELSE error('session driver context') END;
+SELECT CASE WHEN (SELECT driver_license = 'Not Rated' AND driver_name IS NULL AND driver_id IS NULL FROM read_telemetry_normalized('$vbo_fixture', rate=2) LIMIT 1) THEN true ELSE error('missing driver fallback') END;
+" >/dev/null
+
 stats="$(python3 scripts/telemetry_stats.py "$fixture" --extension "$EXTENSION" --duckdb "$DUCKDB" --rate 2 --channels Speed)"
 grep -q '^Raw mixed-rate sample stats$' <<<"$stats"
 grep -q '^Interpolated wide stats at 2 Hz$' <<<"$stats"
