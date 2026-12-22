@@ -12,13 +12,13 @@ license = "MIT"
 repository = "https://github.com/tobi/duckdb_motorsport_telemetry"
 
 [workspace.dependencies]
-motorsport-telemetry-core = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
-cosworth-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
-aim-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
-motec-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
-racelogic-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
-telemetry-format = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
-telemetry = { package = "motorsport-telemetry", git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.0" }
+motorsport-telemetry-core = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
+cosworth-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
+aim-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
+motec-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
+racelogic-telemetry = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
+telemetry-format = { git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
+telemetry = { package = "motorsport-telemetry", git = "https://github.com/tobi/motorsport-telemetry-rs", tag = "v1.5.1" }
 thiserror = "2"
 
 [profile.release]

@@ -19,8 +19,8 @@ dependencies = [
 
 [[package]]
 name = "aim-telemetry"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "blake3",
  "motorsport-telemetry-core",
@@ -115,8 +115,8 @@ checksum = "7c74b8349d32d297c9134b8c88677813a227df8f779daa29bfc29c183fe3dca6"
 
 [[package]]
 name = "cosworth-telemetry"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "motorsport-telemetry-core",
  "thiserror",
@@ -487,8 +487,8 @@ dependencies = [
 
 [[package]]
 name = "motec-telemetry"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "motorsport-telemetry-core",
  "quick-xml",
@@ -497,8 +497,8 @@ dependencies = [
 
 [[package]]
 name = "motorsport-telemetry"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "aim-telemetry",
  "blake3",
@@ -519,8 +519,8 @@ dependencies = [
 
 [[package]]
 name = "motorsport-telemetry-core"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "jiff",
  "memmap2",
@@ -530,8 +530,8 @@ dependencies = [
 
 [[package]]
 name = "motorsport-track-atlas"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "serde",
  "serde_json",
@@ -624,8 +624,8 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "racelogic-telemetry"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "motorsport-telemetry-core",
  "thiserror",
@@ -789,8 +789,8 @@ dependencies = [
 
 [[package]]
 name = "telemetry-format"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "blake3",
  "itoa",
@@ -805,8 +805,8 @@ dependencies = [
 
 [[package]]
 name = "telemetry-passes"
-version = "1.5.0"
-source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.0#40b41762d830873cdcc7c328b5e7148ed8c2a359"
+version = "1.5.1"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.1#2736444f005a93da91bdfb57cc5b09598b28e401"
 dependencies = [
  "motorsport-telemetry-core",
  "thiserror",
