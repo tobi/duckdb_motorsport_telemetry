@@ -928,7 +928,32 @@ print(con.sql("SELECT * FROM telemetry_metadata('run.vbo')"))
 
 The signed Community Extension was first published via [upstream PR #2363](https://github.com/duckdb/community-extensions/pull/2363). The [v2.0.0 update](https://github.com/duckdb/community-extensions/pull/3229) introduced C API v2. The current [descriptor](community-extension/description.yml) targets native builds. The release path remains useful for offline installs and historical versions, while this descriptor excludes DuckDB-Wasm, musl, MinGW, and RTools and the standalone repository remains the path for the separate DuckDB-Wasm build.
 
+## Development
+
+`nix develop` (or direnv, through `.envrc`) provides the pinned Rust toolchains,
+DuckDB 2.0.0, Emscripten, Bun, Chromium and `just`. Linux (x86_64, arm64) and
+Apple Silicon macOS are supported; on macOS the browser smoke test uses an
+installed Google Chrome or `CHROME`.
+
+| Command | What it does |
+|---|---|
+| `just dev` | Browser lab with a freshly built Wasm extension |
+| `just build` | Native extension (`result/`) and browser lab (`web/dist`) |
+| `just check` | Formatting, Clippy, version sync, actionlint, TypeScript |
+| `just test` | Rust tests, SQL in DuckDB 2.0.0, Community Extension runner, browser smoke test |
+| `just verify` | `check`, `test` and the Nix cache-boundary test; run before pushing |
+| `just ci` | `verify`, `nix flake check` and `build` |
+| `just format` | Format sources and refresh `baseline.lock` |
+| `just lock` | Refresh `baseline.lock` after changing Cargo dependencies |
+
+`secretspec.toml` lists the only secret, an optional Cachix push token.
+Updating the parser release means changing the tag in `Cargo.toml` and in the
+`telemetry-rs-fixtures` input in `flake.nix` (and the CI checkout), then running
+`cargo update`, `nix flake lock` and `just lock`.
+
 ## Build from source
+
+Without Nix:
 
 Requirements for native builds: Rust 1.88+, uv, and DuckDB CLI **2.0.0**.
 The C API v2 Rust crates are pinned to upstream commit
@@ -978,7 +1003,7 @@ build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm
 
 GitHub Actions workflows:
 
-- `.github/workflows/ci.yml` — formatting, Clippy, native tests, synthetic SQL integration, WASM compilation, browser build, and headless Chromium PDS/MoTeC/VBO smoke tests
+- `.github/workflows/ci.yml` — `just ci` in the Nix environment, plus on native runners formatting, Clippy, native tests, synthetic SQL integration, WASM compilation, browser build, and headless Chromium PDS/MoTeC/VBO smoke tests
 - `.github/workflows/release.yml` — Linux, Windows, macOS, `wasm_eh`, and `wasm_mvp` builds; release ZIPs; browser lab and extension-repository deployment
 
 ## Rust telemetry dependencies
