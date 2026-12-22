@@ -9,7 +9,14 @@ ARCHIVE="$ROOT/wasm-extension/target/$TARGET/release/examples/libmotorsport_tele
 RAW="$OUT/motorsport_telemetry.raw.wasm"
 
 command -v emcc >/dev/null || { echo "emcc is required (activate emsdk)" >&2; exit 1; }
-rustup target add "$TARGET" >/dev/null
+# This adapter stays on Rust 1.98.1 whatever rust-toolchain.toml pins. `nix develop`
+# provides that toolchain with the target; otherwise rustup does.
+if [[ -n "${WASM_RUST_TOOLCHAIN:-}" ]]; then
+  export PATH="$WASM_RUST_TOOLCHAIN:$PATH"
+else
+  export RUSTUP_TOOLCHAIN=${RUSTUP_TOOLCHAIN:-1.98.1}
+  rustup target add "$TARGET" >/dev/null
+fi
 mkdir -p "$OUT"
 
 cargo build \

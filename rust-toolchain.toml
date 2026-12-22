@@ -1,0 +1,8 @@
+# The workspace toolchain: Nix (via baseline) and rustup both read this.
+# The frozen browser adapter pins its own 1.98.1; see scripts/build_wasm_extension.sh.
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
+# The Community Extensions build cross-compiles osx_amd64 from an Apple Silicon host.
+targets = ["x86_64-apple-darwin"]

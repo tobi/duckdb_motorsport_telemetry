@@ -12,7 +12,8 @@ aim_fixture_2="$fixture_dir/synthetic_part2.mp4"
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Upstream fixtures: a local symlink straight to motorsport-telemetry-rs/tests/fixtures,
 # or CI's sparse checkout of that repository (which keeps its tests/fixtures/ prefix).
-fixtures="$root_dir/tests/fixtures/telemetry-rs"
+# TELEMETRY_FIXTURES (set by `nix develop`) points at the pinned release instead.
+fixtures="${TELEMETRY_FIXTURES:-$root_dir/tests/fixtures/telemetry-rs}"
 [[ -d "$fixtures/tests/fixtures" ]] && fixtures="$fixtures/tests/fixtures"
 cp "$fixtures/synthetic_aimd.mp4" "$aim_fixture"
 cp "$fixtures/synthetic_aimd_part2.mp4" "$aim_fixture_2"
