@@ -34,6 +34,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Keep the cached target directories small: the repository has 10 GB in all.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
   native:
     name: ${{ matrix.platform }}
@@ -57,10 +62,10 @@ jobs:
         with:
           path: |
             ~/.cargo/registry
-            ~/.cargo/git
+            ~/.cargo/git/db
             target
-          key: cargo-dist-${{ matrix.platform }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
-          restore-keys: cargo-dist-${{ matrix.platform }}-
+          key: cargo2-dist-${{ matrix.platform }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo2-dist-${{ matrix.platform }}-
       - name: Build, check and package
         env:
           EXTENSION_VERSION: ${{ inputs.extension_version }}

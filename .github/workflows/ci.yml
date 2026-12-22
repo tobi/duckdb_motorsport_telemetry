@@ -15,6 +15,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Keep the cached target directories small: the repository has 10 GB in all.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
   # Format, clippy, doc, cargo-deny, Rust tests, actionlint and the builds.
   flake:
@@ -44,10 +49,10 @@ jobs:
         with:
           path: |
             ~/.cargo/registry
-            ~/.cargo/git
+            ~/.cargo/git/db
             target
-          key: cargo-sql-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
-          restore-keys: cargo-sql-
+          key: cargo2-sql-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo2-sql-
       - run: nix develop .#ci-sql --command just test-sql test-community
 
   # The browser lab in Chromium, and the Nix cache boundaries.
@@ -82,10 +87,10 @@ jobs:
         with:
           path: |
             ~/.cargo/registry
-            ~/.cargo/git
+            ~/.cargo/git/db
             target
-          key: cargo-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
-          restore-keys: cargo-native-${{ runner.os }}-${{ runner.arch }}-
+          key: cargo2-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo2-native-${{ runner.os }}-${{ runner.arch }}-
       - run: nix develop .#ci-sql --command just test-native
 
   # Nix doesn't run on Windows.
