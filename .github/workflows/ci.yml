@@ -7,6 +7,22 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The pinned environment and the same gate as `just ci` on a developer machine.
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      # Pushes what the job builds; without the token (forks) it only pulls.
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+        with:
+          name: tobi-cache
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: nix develop -c just ci
+
+  # Native runners with rustup, including the systems Nix doesn't cover here.
   rust:
     name: Rust (${{ matrix.os }})
     strategy:
