@@ -57,10 +57,17 @@ test-rust:
 test-sql: submodules
     LD_LIBRARY_PATH="${PYPI_LIBRARY_PATH:-}" make integration-test
 
-# test/sql with duckdb_sqllogictest, as Community Extensions runs it (needs PyPI).
+# The Makefile's build, as Community Extensions makes it: test/sql with its
+# runner (needs PyPI), then the SQL suites against that same extension. The
+# fixture helper is built on the release dependencies, with the Makefile's env.
 test-community: submodules
     LD_LIBRARY_PATH="${PYPI_LIBRARY_PATH:-}" make configure release
     LD_LIBRARY_PATH="${PYPI_LIBRARY_PATH:-}" make SKIP_TESTS=0 test_release
+    DUCKDB_EXTENSION_NAME=motorsport_telemetry DUCKDB_EXTENSION_MIN_DUCKDB_VERSION=v2.0.0 \
+        cargo build --release -p duckdb-motorsport-telemetry --example generate_recording
+    EXTENSION="$PWD/build/release/motorsport_telemetry.duckdb_extension" \
+        RECORDING_HELPER="$PWD/target/release/examples/generate_recording" tests/integration.sh
+    EXTENSION="$PWD/build/release/motorsport_telemetry.duckdb_extension" tests/api_v2.sh
 
 # Build the Wasm extension and the lab, then parse recordings in Chromium.
 test-web: build-web

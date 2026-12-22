@@ -35,7 +35,8 @@ jobs:
       - uses: ./.github/actions/save-nix-cache
 
   # How Community Extensions builds and tests: the Makefile with Cargo, and a
-  # test runner from PyPI, neither of which a flake check can stand in for.
+  # test runner from PyPI, neither of which a flake check can stand in for. The
+  # SQL suites run here too, against the extension users get.
   community:
     name: Community Extension build
     runs-on: ubuntu-latest
