@@ -932,7 +932,8 @@ The signed Community Extension was first published via [upstream PR #2363](https
 
 `nix develop` (or direnv, through `.envrc`) provides the pinned Rust toolchains,
 DuckDB 2.0.0, Emscripten, Bun, Chromium and `just`. Linux (x86_64, arm64) and
-Apple Silicon macOS are supported; on macOS the browser smoke test uses an
+Apple Silicon macOS are supported; on macOS Nix builds the crate with plain Cargo
+(baseline is Linux-only), and the browser smoke test uses an
 installed Google Chrome or `CHROME`.
 
 | Command | What it does |

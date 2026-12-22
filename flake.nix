@@ -95,8 +95,13 @@
             inherit emsdk;
             toolchain = wasmToolchain;
           };
+          # baseline.lock records Cargo's build plan on Linux, and baseline names
+          # proc-macro libraries the Linux way, so macOS builds the crate with
+          # plain Cargo.
+          inherit (pkgs.stdenv.hostPlatform) isDarwin;
+          cargoCrate = pkgs.callPackage ./nix/cargo-crate.nix { toolchain = baseline.rust.toolchain; };
           extension = pkgs.callPackage ./nix/extension.nix {
-            crate = baseline.crates.duckdb-motorsport-telemetry;
+            crate = if isDarwin then cargoCrate else baseline.crates.duckdb-motorsport-telemetry;
             inherit (duckdb) platform;
           };
           shellEnv = {
@@ -192,23 +197,36 @@
             };
           };
 
-          packages = baseline.crates // {
-            inherit duckdb;
-            baseline-lock = baselineLock;
-            default = extension;
-            motorsport-telemetry = extension;
-            wasm-extension = wasmExtension;
-          };
+          packages = (if isDarwin then lib.mkForce else lib.id) (
+            lib.optionalAttrs (!isDarwin) (baseline.crates // { baseline-lock = baselineLock; })
+            // {
+              inherit duckdb;
+              default = extension;
+              motorsport-telemetry = extension;
+              wasm-extension = wasmExtension;
+            }
+          );
 
-          checks = import ./nix/checks.nix {
-            inherit
-              lib
-              pkgs
-              duckdb
-              extension
-              ;
-            fixturesLock = inputs.telemetry-rs-fixtures;
-          };
+          # On macOS, Cargo's equivalents replace baseline's checks.
+          checks =
+            let
+              own = import ./nix/checks.nix {
+                inherit
+                  lib
+                  pkgs
+                  duckdb
+                  extension
+                  ;
+                fixturesLock = inputs.telemetry-rs-fixtures;
+              };
+              darwin = {
+                inherit (own) duckdb-load fixtures-pin;
+                clippy = cargoCrate.clippy;
+                test-duckdb-motorsport-telemetry = cargoCrate;
+                package-default = extension;
+              };
+            in
+            if isDarwin then lib.mkForce darwin else own;
         };
     };
 }
