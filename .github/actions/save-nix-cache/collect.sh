@@ -4,13 +4,15 @@
 set -euo pipefail
 
 cache=/tmp/nix-cache
-skip='-(rustc|cargo|rust-std|rustfmt-preview|clippy-preview|rust-minimal)-[0-9]|-emsdk-|wasm-binaries|-cargo-vendor-dir|-nix-shell|\.tar\.[gx]z|\.drv$'
+# The Rust toolchain and the vendored crates stay in: what was compiled refers to
+# them, and could not be substituted without them.
+skip='-emsdk-|wasm-binaries|-nix-shell|\.tar\.[gx]z|\.drv$'
 public='cache\.nixos\.org-1:|tobi-cache\.cachix\.org-1:'
 
 sudo mkdir -p "$cache"
 sudo chown -R "$(id -u)" "$cache"
 # A cache that keeps growing across dependency updates starts over.
-if (($(du -sm "$cache" | cut -f1) > 1500)); then
+if (($(du -sm "$cache" | cut -f1) > 2500)); then
   rm -rf "${cache:?}"/*
 fi
 

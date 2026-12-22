@@ -32,8 +32,8 @@ runs:
       if: inputs.cache != ''
       with:
         path: /tmp/nix-cache
-        key: nix-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', 'wasm-extension/Cargo.lock', 'scripts/build_wasm_extension.sh') }}
-        restore-keys: nix-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-
+        key: nix2-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', 'wasm-extension/Cargo.lock', 'scripts/build_wasm_extension.sh') }}
+        restore-keys: nix2-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-
     - if: inputs.cache != ''
       shell: bash
       env:
