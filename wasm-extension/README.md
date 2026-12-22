@@ -10,8 +10,8 @@ Use Rust 1.98.1 and Emscripten 6.0.10, matching the v1 browser release build.
 The linker explicitly disables `WASM_BIGINT` to match the runtime's split-i32
 libc interface. The newer BigInt/i64 default changes import signatures such as
 `lseek` and cannot link against this frozen DuckDB-Wasm runtime.
-Activate emsdk and the matching Rust toolchain, then run
-`../scripts/build_wasm_extension.sh`. The linker retains
+`just build-wasm` builds it with exactly those through Nix. Without Nix, activate
+emsdk and run `../scripts/build_wasm_extension.sh`. The linker retains
 and exports the dependency's `motorsport_telemetry_init_c_api` entrypoint. The
 packager explicitly uses `C_STRUCT` and `v1.2.0` API metadata, and publishes only
 under the browser runtime's `v1.5.4/wasm_eh` and `v1.5.4/wasm_mvp` paths.

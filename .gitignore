@@ -3,6 +3,7 @@
 /configure/
 /result
 /result-*
+/dist/
 /.direnv/
 *.duckdb
 .DS_Store

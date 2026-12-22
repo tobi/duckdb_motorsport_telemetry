@@ -17,9 +17,16 @@ build: build-native build-web
 build-native:
     nix build .#default
 
-# build/wasm/{wasm_eh,wasm_mvp}: the frozen API-v1 browser adapter.
+# build/wasm/{wasm_eh,wasm_mvp}: the frozen API-v1 browser adapter, from the cache.
 build-wasm:
-    scripts/build_wasm_extension.sh
+    mkdir -p build
+    rm -rf build/wasm
+    cp -rL "$(nix build .#wasm-extension --no-link --print-out-paths)" build/wasm
+    chmod -R u+w build/wasm
+
+# dist/: the release extension for linux_amd64, linux_arm64 or osx_arm64.
+dist platform:
+    nix develop .#dist --command scripts/dist_native.sh {{platform}}
 
 # web/dist
 build-web: build-wasm web-deps

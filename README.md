@@ -948,7 +948,7 @@ installed Google Chrome or `CHROME`.
 
 `secretspec.toml` lists the only secret, an optional Cachix push token.
 Updating the parser release means changing the tag in `Cargo.toml` and in the
-`telemetry-rs-fixtures` input in `flake.nix` (and the CI checkout), then running
+`telemetry-rs-fixtures` input in `flake.nix`, then running
 `cargo update`, `nix flake lock` and `just lock`.
 
 ## Build from source
@@ -1001,10 +1001,12 @@ build/wasm/wasm_eh/motorsport_telemetry.duckdb_extension.wasm
 build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm
 ```
 
-GitHub Actions workflows:
+GitHub Actions workflows (everything but the Windows jobs runs in Nix, with the
+`tobi-cache` binary cache):
 
-- `.github/workflows/ci.yml` — `just ci` in the Nix environment, plus on native runners formatting, Clippy, native tests, synthetic SQL integration, WASM compilation, browser build, and headless Chromium PDS/MoTeC/VBO smoke tests
-- `.github/workflows/release.yml` — Linux, Windows, macOS, `wasm_eh`, and `wasm_mvp` builds; release ZIPs; browser lab and extension-repository deployment
+- `.github/workflows/ci.yml` — the parts of `just ci` in parallel: `nix flake check`, the SQL and Community Extension tests, the browser lab; Clippy and tests on arm64 Linux, Apple Silicon and Windows
+- `.github/workflows/release-build.yml` — Linux, Windows, macOS, `wasm_eh` and `wasm_mvp` release ZIPs. Also runs, without publishing, when the release build itself changes. The Linux libraries need glibc 2.28 or later
+- `.github/workflows/release.yml` — on `v*` tags: the release build, the GitHub release, the browser lab and the extension repository
 
 ## Rust telemetry dependencies
 

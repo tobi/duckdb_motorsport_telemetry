@@ -91,9 +91,33 @@
           wasmToolchain = baseline.rust.rustBin.stable."1.98.1".minimal.override {
             targets = [ "wasm32-unknown-emscripten" ];
           };
+          wasmExtension = pkgs.callPackage ./nix/wasm-extension.nix {
+            inherit emsdk;
+            toolchain = wasmToolchain;
+          };
           extension = pkgs.callPackage ./nix/extension.nix {
             crate = baseline.crates.duckdb-motorsport-telemetry;
             inherit (duckdb) platform;
+          };
+          shellEnv = {
+            TZDIR = "${pkgs.tzdata}/share/zoneinfo";
+            RUST_BACKTRACE = "1";
+            LANG = "C.UTF-8";
+            LC_ALL = "C.UTF-8";
+            # Use the Nix Python: uv's downloads don't run on every host.
+            UV_PYTHON_DOWNLOADS = "never";
+            UV_PYTHON_PREFERENCE = "only-system";
+          };
+          sqlEnv = {
+            DUCKDB = lib.getExe duckdb;
+            TELEMETRY_FIXTURES = "${inputs.telemetry-rs-fixtures}/tests/fixtures";
+          }
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            # For the PyPI duckdb wheel in the Community Extension test runner.
+            PYPI_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
+          };
+          webEnv = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            CHROME = lib.getExe pkgs.chromium;
           };
         in
         {
@@ -104,7 +128,6 @@
           baseline.devShell.packages = [
             baselineLock
             duckdb
-            emsdk
             pkgs.actionlint
             pkgs.bun
             pkgs.git
@@ -122,36 +145,59 @@
           ]
           ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.chromium;
 
-          devShells.default = lib.mkForce (
-            (pkgs.mkShell.override { inherit (config.baseline.devShell) stdenv; }) ({
-              inherit (config.baseline.devShell) packages buildInputs;
-              env =
-                config.baseline.devShell.env
-                // {
-                  TZDIR = "${pkgs.tzdata}/share/zoneinfo";
-                  RUST_BACKTRACE = "1";
-                  LANG = "C.UTF-8";
-                  LC_ALL = "C.UTF-8";
-                  DUCKDB = lib.getExe duckdb;
-                  TELEMETRY_FIXTURES = "${inputs.telemetry-rs-fixtures}/tests/fixtures";
-                  WASM_RUST_TOOLCHAIN = "${wasmToolchain}/bin";
-                  # Use the Nix Python: uv's downloads don't run on every host.
-                  UV_PYTHON_DOWNLOADS = "never";
-                  UV_PYTHON_PREFERENCE = "only-system";
-                }
-                // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-                  CHROME = lib.getExe pkgs.chromium;
-                  # For the PyPI duckdb wheel in the Community Extension test runner.
-                  PYPI_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
-                };
-            })
-          );
+          devShells = {
+            default = lib.mkForce (
+              (pkgs.mkShell.override { inherit (config.baseline.devShell) stdenv; }) {
+                inherit (config.baseline.devShell) packages buildInputs;
+                env = config.baseline.devShell.env // shellEnv // sqlEnv // webEnv;
+              }
+            );
+
+            # CI jobs take only what they use, so they start sooner.
+            ci-sql = (pkgs.mkShell.override { inherit (config.baseline.devShell) stdenv; }) {
+              packages = [
+                baseline.rust.toolchain
+                duckdb
+                pkgs.git
+                pkgs.gnumake
+                pkgs.just
+                pkgs.python312
+                pkgs.uv
+              ];
+              env = shellEnv // sqlEnv;
+            };
+            ci-web = pkgs.mkShellNoCC {
+              packages = [
+                pkgs.bun
+                pkgs.just
+                pkgs.nodejs_24
+              ]
+              ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.chromium;
+              env = shellEnv // webEnv;
+            };
+            # Release builds; see scripts/dist_native.sh.
+            dist = (if pkgs.stdenv.hostPlatform.isLinux then pkgs.mkShell else pkgs.mkShellNoCC) {
+              packages = [
+                baseline.rust.toolchain
+                duckdb
+                pkgs.just
+                pkgs.python312
+                pkgs.uv
+              ]
+              ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+                pkgs.cargo-zigbuild
+                pkgs.zig
+              ];
+              env = shellEnv // sqlEnv;
+            };
+          };
 
           packages = baseline.crates // {
             inherit duckdb;
             baseline-lock = baselineLock;
             default = extension;
             motorsport-telemetry = extension;
+            wasm-extension = wasmExtension;
           };
 
           checks = import ./nix/checks.nix {
