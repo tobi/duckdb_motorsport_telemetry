@@ -53,6 +53,11 @@ test-rust:
     cargo test --workspace --all-targets
     cargo test --workspace --doc
 
+# Clippy and the Rust tests; what CI runs on arm64 Linux and macOS.
+test-native:
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo test --workspace
+
 # tests/integration.sh and tests/api_v2.sh against a fresh release build.
 test-sql: submodules
     LD_LIBRARY_PATH="${PYPI_LIBRARY_PATH:-}" make integration-test

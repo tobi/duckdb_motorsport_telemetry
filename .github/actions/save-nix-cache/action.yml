@@ -1,0 +1,13 @@
+name: Save the Nix build cache
+description: Keep what this job built for later runs (see setup-nix)
+runs:
+  using: composite
+  steps:
+    - if: env.NIX_CACHE_HIT != 'true'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/collect.sh"
+    - uses: actions/cache/save@v4
+      if: env.NIX_CACHE_HIT != 'true'
+      with:
+        path: /tmp/nix-cache
+        key: ${{ env.NIX_CACHE_KEY }}

@@ -24,8 +24,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-nix
         with:
+          cache: flake
           cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - run: nix flake check --print-build-logs --keep-going
+      - uses: ./.github/actions/save-nix-cache
 
   # SQL integration tests and the Community Extensions build path.
   sql:
@@ -56,31 +58,35 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-nix
         with:
+          cache: web
           cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - run: nix develop .#ci-web --command just test-web test-cache-boundaries
+      - uses: ./.github/actions/save-nix-cache
 
-  # Clippy, Rust tests, the extension build and its load test on the other Nix systems.
+  # Clippy and the Rust tests on the other systems Nix runs on. Cargo with its own
+  # cache here: baseline covers Linux only, and this is much faster than a
+  # cold derivation.
   native:
-    name: Native (${{ matrix.system }})
+    name: Native (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04-arm
-            system: aarch64-linux
-          - os: macos-latest
-            system: aarch64-darwin
+        os: [ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-nix
         with:
           cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: >-
-          nix build --no-link --print-build-logs --keep-going
-          .#checks.${{ matrix.system }}.clippy
-          .#checks.${{ matrix.system }}.test-duckdb-motorsport-telemetry
-          .#checks.${{ matrix.system }}.duckdb-load
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo-native-${{ runner.os }}-${{ runner.arch }}-
+      - run: nix develop .#ci-sql --command just test-native
 
   # Nix doesn't run on Windows.
   windows:

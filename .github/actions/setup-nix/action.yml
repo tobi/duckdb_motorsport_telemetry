@@ -1,17 +1,49 @@
 name: Set up Nix
-description: Install Nix and use the tobi-cache binary cache
+description: Install Nix, read tobi-cache, and restore what an earlier run built
 inputs:
+  cache:
+    description: Name of the job's build cache; empty for a job that builds nothing with Nix.
+    required: false
+    default: ''
   cachix-token:
-    description: Token to push what the job builds. Without one the cache is read-only.
+    description: Token to push what the job builds to tobi-cache. Without one it only reads.
     required: false
     default: ''
 runs:
   using: composite
   steps:
     - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      with:
+        extra-conf: |
+          extra-substituters = https://tobi-cache.cachix.org
+          extra-trusted-public-keys = tobi-cache.cachix.org-1:i54Mum+xM1UVQI1jqFz7G3SrXfVVTZvzkU+963Yj0tU=
+          fallback = true
     - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      if: inputs.cachix-token != ''
       with:
         name: tobi-cache
         authToken: ${{ inputs.cachix-token }}
         # The downloaded emsdk tarball is only an input of the emsdk package.
         pushFilter: 'wasm-binaries'
+    # Without a push token nothing built here reaches tobi-cache, so the job's
+    # own builds are also kept in the Actions cache, as a file:// binary cache.
+    - uses: actions/cache/restore@v4
+      id: restore
+      if: inputs.cache != ''
+      with:
+        path: /tmp/nix-cache
+        key: nix-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', 'rust-toolchain.toml', 'Cargo.toml', 'Cargo.lock', 'wasm-extension/Cargo.lock', 'scripts/build_wasm_extension.sh') }}
+        restore-keys: nix-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-
+    - if: inputs.cache != ''
+      shell: bash
+      env:
+        KEY: ${{ steps.restore.outputs.cache-primary-key }}
+        HIT: ${{ steps.restore.outputs.cache-hit }}
+      run: |
+        echo "NIX_CACHE_KEY=$KEY" >> "$GITHUB_ENV"
+        echo "NIX_CACHE_HIT=$HIT" >> "$GITHUB_ENV"
+        if [[ -f /tmp/nix-cache/nix-cache-info ]]; then
+          echo "NIX_CONFIG=extra-substituters = file:///tmp/nix-cache?trusted=1" >> "$GITHUB_ENV"
+        fi
+        # What is in the store before the job builds anything.
+        nix path-info --all | sort > /tmp/nix-paths-before

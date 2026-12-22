@@ -1005,7 +1005,7 @@ build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm
 GitHub Actions workflows (everything but the Windows jobs runs in Nix, with the
 `tobi-cache` binary cache):
 
-- `.github/workflows/ci.yml` — the parts of `just ci` in parallel: `nix flake check`, the SQL and Community Extension tests, the browser lab; Clippy and tests on arm64 Linux, Apple Silicon and Windows
+- `.github/workflows/ci.yml` — the parts of `just ci` in parallel: `nix flake check`, the SQL and Community Extension tests, the browser lab; `just test-native` on arm64 Linux and Apple Silicon, Clippy and tests on Windows
 - `.github/workflows/release-build.yml` — Linux, Windows, macOS, `wasm_eh` and `wasm_mvp` release ZIPs. Also runs, without publishing, when the release build itself changes. The Linux libraries need glibc 2.28 or later
 - `.github/workflows/release.yml` — on `v*` tags: the release build, the GitHub release, the browser lab and the extension repository
 
