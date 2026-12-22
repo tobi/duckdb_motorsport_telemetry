@@ -17,7 +17,7 @@
     # Synthetic recordings for the SQL integration tests. Keep on the same tag as
     # the parser crates in Cargo.toml; `checks.fixtures-pin` enforces it.
     telemetry-rs-fixtures = {
-      url = "git+https://github.com/tobi/motorsport-telemetry-rs?ref=refs/tags/v1.5.2&shallow=1";
+      url = "git+https://github.com/tobi/motorsport-telemetry-rs?ref=refs/tags/v1.5.3&shallow=1";
       flake = false;
     };
   };
@@ -43,14 +43,6 @@
             "Unicode-3.0"
           ];
           advisories.ignore = [
-            {
-              id = "RUSTSEC-2026-0194";
-              reason = "quick-xml 0.37 in motec-telemetry 1.5.2 reads local MoTeC files; the upgrade belongs in motorsport-telemetry-rs.";
-            }
-            {
-              id = "RUSTSEC-2026-0195";
-              reason = "quick-xml 0.37 in motec-telemetry 1.5.2 reads local MoTeC files; the upgrade belongs in motorsport-telemetry-rs.";
-            }
             {
               id = "RUSTSEC-2026-0543";
               reason = "chrono is marked unmaintained with no drop-in upgrade; replacing it is a code change.";

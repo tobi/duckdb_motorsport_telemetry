@@ -483,7 +483,7 @@ IDs or unmapped names yield NULL in the corresponding column. Ratings are
 Bronze, Silver, Gold, Platinum or `Not Rated`. For a valid ID, an exact
 entry takes priority over the `'*'` entry and then `driver.license`.
 Missing IDs or ratings default to `Not Rated`. These values come from
-[recording metadata](https://github.com/tobi/motorsport-telemetry-rs/blob/v1.5.2/docs/TRACK_YML.md)
+[recording metadata](https://github.com/tobi/motorsport-telemetry-rs/blob/v1.5.3/docs/TRACK_YML.md)
 and are not checked against the FIA register.
 
 Creation-date pruning happens before telemetry files are opened:
@@ -1014,7 +1014,7 @@ GitHub Actions workflows (everything but the Windows jobs runs in Nix, with the
 The format parsers and shared telemetry model live in
 [`motorsport-telemetry-rs`](https://github.com/tobi/motorsport-telemetry-rs).
 This repository contains only the DuckDB adapter. The native workspace pins
-upstream release **`v1.5.2`**,
+upstream release **`v1.5.3`**,
 including the current JSONL recording API, two-argument normalizer, VBOX gap
 handling, metadata and lap recovery updates, and bounded MP4/video inspection.
 The native `.telemetry` reader uses `JsonlRecording`: the upstream library has

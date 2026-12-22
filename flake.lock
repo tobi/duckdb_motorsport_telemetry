@@ -126,16 +126,16 @@
     "telemetry-rs-fixtures": {
       "flake": false,
       "locked": {
-        "lastModified": 1797968452,
-        "narHash": "sha256-azwx73NXBP2apvaA3Ym6xVUaZ0psyAaQYZJDotbre1k=",
-        "ref": "refs/tags/v1.5.2",
-        "rev": "3fb7fe872549373e08f6ec5019c69e840ab6b06e",
+        "lastModified": 1797974822,
+        "narHash": "sha256-ZBODiUv6fyPBl0HvSwXNimtggbwv+x9Qp3eV2JogC6I=",
+        "ref": "refs/tags/v1.5.3",
+        "rev": "e36ab52701e9d9afd0ef5b61fca77f9899316107",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/tobi/motorsport-telemetry-rs"
       },
       "original": {
-        "ref": "refs/tags/v1.5.2",
+        "ref": "refs/tags/v1.5.3",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/tobi/motorsport-telemetry-rs"
