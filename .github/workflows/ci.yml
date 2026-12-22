@@ -1,5 +1,5 @@
-# The parts of `just ci`, in parallel: the flake checks cover `just check` and
-# the Rust tests, and the other jobs run the remaining suites.
+# `just ci`: the flake checks cover every gate of `just check` and `just test`,
+# compiled once. Outside them: the Community Extensions build and Windows.
 name: CI
 
 on:
@@ -21,9 +21,9 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
-  # Format, clippy, doc, cargo-deny, Rust tests, actionlint and the builds.
-  flake:
-    name: Nix flake check
+  # Cache boundaries, `nix flake check` and the build.
+  ci:
+    name: just ci
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,12 +31,13 @@ jobs:
         with:
           cache: flake
           cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: nix flake check --print-build-logs --keep-going
+      - run: nix develop .#ci-web --command just ci
       - uses: ./.github/actions/save-nix-cache
 
-  # SQL integration tests and the Community Extensions build path.
-  sql:
-    name: SQL and Community Extension
+  # How Community Extensions builds and tests: the Makefile with Cargo, and a
+  # test runner from PyPI, neither of which a flake check can stand in for.
+  community:
+    name: Community Extension build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,29 +52,13 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git/db
             target
-          key: cargo2-sql-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
-          restore-keys: cargo2-sql-
-      - run: nix develop .#ci-sql --command just test-sql test-community
+          key: cargo3-community-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo3-community-
+      - run: nix develop .#ci-sql --command just test-community
 
-  # The browser lab in Chromium, and the Nix cache boundaries.
-  web:
-    name: Browser lab
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-nix
-        with:
-          # The same builds as the release's Wasm job.
-          cache: wasm
-          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: nix develop .#ci-web --command just test-web test-cache-boundaries
-      - uses: ./.github/actions/save-nix-cache
-
-  # Clippy and the Rust tests on the other systems Nix runs on. Cargo with its own
-  # cache here: baseline covers Linux only, and this is much faster than a
-  # cold derivation.
+  # Clippy, tests, the extension and its load test on the other Nix systems.
   native:
-    name: Native (${{ matrix.os }})
+    name: nix flake check (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -83,16 +68,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-nix
         with:
+          cache: native
           cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git/db
-            target
-          key: cargo2-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
-          restore-keys: cargo2-native-${{ runner.os }}-${{ runner.arch }}-
-      - run: nix develop .#ci-sql --command just test-native
+      - run: nix flake check --keep-going --print-build-logs
+      - uses: ./.github/actions/save-nix-cache
 
   # Nix doesn't run on Windows.
   windows:

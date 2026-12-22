@@ -943,7 +943,7 @@ installed Google Chrome or `CHROME`.
 | `just check` | Formatting, Clippy, version sync, actionlint, TypeScript |
 | `just test` | Rust tests, SQL in DuckDB 2.0.0, Community Extension runner, browser smoke test |
 | `just verify` | `check`, `test` and the Nix cache-boundary test; run before pushing |
-| `just ci` | `verify`, `nix flake check` and `build` |
+| `just ci` | What CI runs: the cache-boundary test, `nix flake check` and `build`. The flake checks cover `check` and `test` except `test-community` |
 | `just format` | Format sources and refresh `baseline.lock` |
 | `just lock` | Refresh `baseline.lock` after changing Cargo dependencies |
 
@@ -1005,7 +1005,7 @@ build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm
 GitHub Actions workflows (everything but the Windows jobs runs in Nix, with the
 `tobi-cache` binary cache):
 
-- `.github/workflows/ci.yml` — the parts of `just ci` in parallel: `nix flake check`, the SQL and Community Extension tests, the browser lab; `just test-native` on arm64 Linux and Apple Silicon, Clippy and tests on Windows
+- `.github/workflows/ci.yml` — `just ci`; `nix flake check` on arm64 Linux and Apple Silicon (Clippy, tests, extension); the Community Extensions build (`just test-community`, which needs PyPI); Clippy and tests on Windows
 - `.github/workflows/release-build.yml` — Linux, Windows, macOS, `wasm_eh` and `wasm_mvp` release ZIPs. Also runs, without publishing, when the release build itself changes. The Linux libraries need glibc 2.28 or later
 - `.github/workflows/release.yml` — on `v*` tags: the release build, the GitHub release, the browser lab and the extension repository
 

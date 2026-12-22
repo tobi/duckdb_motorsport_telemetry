@@ -121,7 +121,15 @@ done
 # Generate the default v3 archive using the exact Rust dependency being tested.
 # Always run this coverage; an unrelated or missing global CLI cannot skip it.
 mtj="$fixture_dir/synthetic.telemetry"
-cargo run --locked --quiet -p duckdb-motorsport-telemetry --example generate_recording -- "$fixture" "$mtj"
+# RECORDING_HELPER is that test binary where Nix has already built it.
+if [[ -n "${RECORDING_HELPER:-}" ]]; then
+  helper=("$RECORDING_HELPER")
+else
+  helper=(cargo test --locked --quiet -p duckdb-motorsport-telemetry --test generate_recording --)
+fi
+RECORDING_SOURCE="$fixture" RECORDING_OUTPUT="$mtj" \
+  "${helper[@]}" --ignored --exact generate_recording >/dev/null
+[[ -s "$mtj" ]]
   "$DUCKDB" -unsigned -c "LOAD '$EXTENSION';
 SELECT CASE WHEN (SELECT count(*) FROM telemetry_laps('$fixture')) = 5 THEN true ELSE error('telemetry_laps on pds failed') END;
 SELECT CASE WHEN (SELECT list(kind ORDER BY lap_number) FROM telemetry_laps('$fixture')) = ['out','flying','flying','flying','in'] THEN true ELSE error('lap kinds wrong') END;

@@ -17,17 +17,21 @@ on:
     branches: [master]
     paths:
       - .github/workflows/release-build.yml
-      - .github/actions/**
+      - .github/actions/setup-nix/**
       - scripts/dist_native.sh
-      - nix/**
+      - nix/duckdb.nix
+      - nix/emsdk.nix
+      - nix/wasm-extension.nix
       - flake.lock
       - rust-toolchain.toml
   pull_request:
     paths:
       - .github/workflows/release-build.yml
-      - .github/actions/**
+      - .github/actions/setup-nix/**
       - scripts/dist_native.sh
-      - nix/**
+      - nix/duckdb.nix
+      - nix/emsdk.nix
+      - nix/wasm-extension.nix
       - flake.lock
       - rust-toolchain.toml
 

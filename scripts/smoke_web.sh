@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd "$(cd "$(dirname "$0")/.." && pwd)/web"
 port=${PORT:-4173}
-bunx vite preview --host 127.0.0.1 --port "$port" --strictPort &
+node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port "$port" --strictPort &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for _ in $(seq 50); do

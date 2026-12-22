@@ -53,11 +53,6 @@ test-rust:
     cargo test --workspace --all-targets
     cargo test --workspace --doc
 
-# Clippy and the Rust tests; what CI runs on arm64 Linux and macOS.
-test-native:
-    cargo clippy --workspace --all-targets -- -D warnings
-    cargo test --workspace
-
 # tests/integration.sh and tests/api_v2.sh against a fresh release build.
 test-sql: submodules
     LD_LIBRARY_PATH="${PYPI_LIBRARY_PATH:-}" make integration-test
@@ -82,10 +77,12 @@ test-cache-boundaries:
 # The local pre-push gate.
 verify: check test test-cache-boundaries
 
-# Everything CI runs.
-ci: verify
-    nix flake check
-    just build
+# What GitHub Actions runs. Every gate in check and test is also a flake check,
+# except test-community (it needs PyPI), which CI runs as a job of its own.
+ci: test-cache-boundaries nix-check build
+
+nix-check:
+    nix flake check --keep-going
 
 # Format sources in place and refresh baseline.lock.
 format: && lock
