@@ -12,7 +12,7 @@ public='cache\.nixos\.org-1:|tobi-cache\.cachix\.org-1:'
 sudo mkdir -p "$cache"
 sudo chown -R "$(id -u)" "$cache"
 # A cache that keeps growing across dependency updates starts over.
-if (($(du -sm "$cache" | cut -f1) > 2500)); then
+if (($(du -sm "$cache" | cut -f1) > 1500)); then
   rm -rf "${cache:?}"/*
 fi
 
