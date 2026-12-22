@@ -1,0 +1,130 @@
+# The release artifacts. release.yml calls this and publishes them; a push that
+# changes how they are built runs it on its own, which publishes nothing.
+name: Release build
+
+on:
+  workflow_call:
+    inputs:
+      extension_version:
+        description: Extension metadata version; defaults to VERSION
+        type: string
+        required: false
+        default: ''
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        required: false
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/release-build.yml
+      - .github/actions/setup-nix/**
+      - scripts/dist_native.sh
+      - nix/**
+      - flake.lock
+      - rust-toolchain.toml
+  pull_request:
+    paths:
+      - .github/workflows/release-build.yml
+      - .github/actions/setup-nix/**
+      - scripts/dist_native.sh
+      - nix/**
+      - flake.lock
+      - rust-toolchain.toml
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux_amd64
+          - os: ubuntu-24.04-arm
+            platform: linux_arm64
+          - os: macos-latest
+            platform: osx_arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-dist-${{ matrix.platform }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo-dist-${{ matrix.platform }}-
+      - name: Build, check and package
+        env:
+          EXTENSION_VERSION: ${{ inputs.extension_version }}
+        run: nix develop .#dist --command scripts/dist_native.sh ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motorsport_telemetry-${{ matrix.platform }}
+          path: |
+            dist/motorsport_telemetry-${{ matrix.platform }}.zip
+            dist/${{ matrix.platform }}/motorsport_telemetry.duckdb_extension
+
+  # Nix doesn't run on Windows.
+  windows:
+    name: windows_amd64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p duckdb-motorsport-telemetry
+      - uses: astral-sh/setup-uv@v7
+      - name: Package DuckDB extension
+        shell: bash
+        run: |
+          extension_version="${{ inputs.extension_version }}"
+          if [[ -z "$extension_version" ]]; then
+            extension_version="$(tr -d '\r\n' < VERSION)"
+          fi
+          uv run --no-project scripts/package_extension.py \
+            --library 'target/release/motorsport_telemetry.dll' \
+            --output 'dist/windows_amd64/motorsport_telemetry.duckdb_extension' \
+            --platform 'windows_amd64' \
+            --extension-version "$extension_version"
+          python - <<'PY'
+          from zipfile import ZIP_DEFLATED, ZipFile
+          extension = 'dist/windows_amd64/motorsport_telemetry.duckdb_extension'
+          with ZipFile('dist/motorsport_telemetry-windows_amd64.zip', 'w', ZIP_DEFLATED) as archive:
+              archive.write(extension, 'motorsport_telemetry.duckdb_extension')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motorsport_telemetry-windows_amd64
+          path: |
+            dist/motorsport_telemetry-windows_amd64.zip
+            dist/windows_amd64/motorsport_telemetry.duckdb_extension
+
+  wasm:
+    name: DuckDB-Wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build DuckDB-Wasm extension
+        run: |
+          mkdir -p build
+          cp -rL "$(nix build .#wasm-extension --no-link --print-out-paths --print-build-logs)" build/wasm
+          chmod -R u+w build/wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motorsport_telemetry-wasm
+          path: |
+            build/wasm/motorsport_telemetry-wasm_eh.zip
+            build/wasm/motorsport_telemetry-wasm_mvp.zip
+            build/wasm/wasm_eh/motorsport_telemetry.duckdb_extension.wasm
+            build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm

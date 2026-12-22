@@ -1,3 +1,5 @@
+# The parts of `just ci`, in parallel: the flake checks cover `just check` and
+# the Rust tests, and the other jobs run the remaining suites.
 name: CI
 
 on:
@@ -6,30 +8,84 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # The pinned environment and the same gate as `just ci` on a developer machine.
-  nix:
+  # Format, clippy, doc, cargo-deny, Rust tests, actionlint and the builds.
+  flake:
+    name: Nix flake check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: nix flake check --print-build-logs --keep-going
+
+  # SQL integration tests and the Community Extensions build path.
+  sql:
+    name: SQL and Community Extension
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      # Pushes what the job builds; without the token (forks) it only pulls.
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      - uses: ./.github/actions/setup-nix
         with:
-          name: tobi-cache
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - run: nix develop -c just ci
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-sql-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'flake.lock') }}
+          restore-keys: cargo-sql-
+      - run: nix develop .#ci-sql --command just test-sql test-community
 
-  # Native runners with rustup, including the systems Nix doesn't cover here.
-  rust:
-    name: Rust (${{ matrix.os }})
+  # The browser lab in Chromium, and the Nix cache boundaries.
+  web:
+    name: Browser lab
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: nix develop .#ci-web --command just test-web test-cache-boundaries
+
+  # Clippy, Rust tests, the extension build and its load test on the other Nix systems.
+  native:
+    name: Native (${{ matrix.system }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-24.04-arm
+            system: aarch64-linux
+          - os: macos-latest
+            system: aarch64-darwin
     runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: >-
+          nix build --no-link --print-build-logs --keep-going
+          .#checks.${{ matrix.system }}.clippy
+          .#checks.${{ matrix.system }}.test-duckdb-motorsport-telemetry
+          .#checks.${{ matrix.system }}.duckdb-load
+
+  # Nix doesn't run on Windows.
+  windows:
+    name: Rust (windows-latest)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -39,73 +95,3 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-
-  wasm-browser:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.98.1
-          targets: wasm32-unknown-emscripten
-      - uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 6.0.10
-          actions-cache-folder: emsdk-cache
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: wasm-extension
-      - uses: oven-sh/setup-bun@v2
-      - name: Build WASM extension
-        run: scripts/build_wasm_extension.sh
-      - name: Build and test browser lab
-        run: |
-          mkdir -p web/public/v1.5.4/wasm_eh web/public/v1.5.4/wasm_mvp
-          cp build/wasm/wasm_eh/motorsport_telemetry.duckdb_extension.wasm web/public/v1.5.4/wasm_eh/
-          cp build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm web/public/v1.5.4/wasm_mvp/
-          cd web
-          bun install --frozen-lockfile
-          bun run build
-          bunx vite preview --host 127.0.0.1 --port 4173 &
-          server=$!
-          trap 'kill $server' EXIT
-          sleep 2
-          CHROME=/usr/bin/google-chrome node tests/smoke.mjs
-
-  community-extension-build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: astral-sh/setup-uv@v7
-      - name: Build with DuckDB Community Extension tooling
-        run: |
-          make DUCKDB_PLATFORM=linux_amd64 TARGET_DUCKDB_VERSION=v2.0.0 configure
-          make DUCKDB_PLATFORM=linux_amd64 TARGET_DUCKDB_VERSION=v2.0.0 release
-          make DUCKDB_PLATFORM=linux_amd64 TARGET_DUCKDB_VERSION=v2.0.0 SKIP_TESTS=0 test_release
-
-  duckdb-integration:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/checkout@v4
-        with:
-          repository: tobi/motorsport-telemetry-rs
-          ref: v1.5.2
-          path: tests/fixtures/telemetry-rs
-          sparse-checkout: tests/fixtures
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: astral-sh/setup-uv@v7
-      - name: Install DuckDB CLI
-        run: |
-          curl --fail -L -o duckdb.tar.gz https://github.com/duckdb/duckdb/releases/download/v2.0.0/duckdb-cli-linux-amd64.tar.gz
-          tar -xzf duckdb.tar.gz
-          chmod +x duckdb
-          echo "$PWD" >> "$GITHUB_PATH"
-      - run: make integration-test

@@ -17,94 +17,14 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux_amd64
-            library: target/release/libmotorsport_telemetry.so
-          - os: ubuntu-24.04-arm
-            platform: linux_arm64
-            library: target/release/libmotorsport_telemetry.so
-          - os: windows-latest
-            platform: windows_amd64
-            library: target/release/motorsport_telemetry.dll
-          - os: macos-latest
-            platform: osx_arm64
-            library: target/release/libmotorsport_telemetry.dylib
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release -p duckdb-motorsport-telemetry
-      - uses: astral-sh/setup-uv@v7
-      - name: Package DuckDB extension
-        shell: bash
-        run: |
-          extension_version="${{ inputs.extension_version }}"
-          if [[ -z "$extension_version" ]]; then
-            extension_version="$(tr -d '\r\n' < VERSION)"
-          fi
-          uv run --no-project scripts/package_extension.py \
-            --library '${{ matrix.library }}' \
-            --output 'dist/${{ matrix.platform }}/motorsport_telemetry.duckdb_extension' \
-            --platform '${{ matrix.platform }}' \
-            --extension-version "$extension_version"
-          python - <<'PY'
-          from zipfile import ZIP_DEFLATED, ZipFile
-          platform = '${{ matrix.platform }}'
-          extension = f'dist/{platform}/motorsport_telemetry.duckdb_extension'
-          with ZipFile(f'dist/motorsport_telemetry-{platform}.zip', 'w', ZIP_DEFLATED) as archive:
-              archive.write(extension, 'motorsport_telemetry.duckdb_extension')
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: motorsport_telemetry-${{ matrix.platform }}
-          path: |
-            dist/motorsport_telemetry-${{ matrix.platform }}.zip
-            dist/${{ matrix.platform }}/motorsport_telemetry.duckdb_extension
-
-  build-wasm:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.98.1
-          targets: wasm32-unknown-emscripten
-      - uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 6.0.10
-          actions-cache-folder: emsdk-cache
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: wasm-extension
-      - name: Build DuckDB-Wasm extension
-        env:
-          EXTENSION_VERSION: ${{ inputs.extension_version }}
-        run: |
-          scripts/build_wasm_extension.sh
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZIP_DEFLATED, ZipFile
-          for platform in ('wasm_eh', 'wasm_mvp'):
-              source = Path('build/wasm') / platform / 'motorsport_telemetry.duckdb_extension.wasm'
-              with ZipFile(f'build/wasm/motorsport_telemetry-{platform}.zip', 'w', ZIP_DEFLATED) as archive:
-                  archive.write(source, source.name)
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: motorsport_telemetry-wasm
-          path: |
-            build/wasm/motorsport_telemetry-wasm_eh.zip
-            build/wasm/motorsport_telemetry-wasm_mvp.zip
-            build/wasm/wasm_eh/motorsport_telemetry.duckdb_extension.wasm
-            build/wasm/wasm_mvp/motorsport_telemetry.duckdb_extension.wasm
+    uses: ./.github/workflows/release-build.yml
+    with:
+      extension_version: ${{ inputs.extension_version }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   publish:
-    needs: [build, build-wasm]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -118,7 +38,7 @@ jobs:
           files: dist/*.zip
 
   publish-extension-repository:
-    needs: [build, build-wasm]
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -129,12 +49,11 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - name: Build browser telemetry lab
-        working-directory: web
-        run: |
-          bun install --frozen-lockfile
-          bun run build
+        run: nix develop .#ci-web --command bash -c 'cd web && bun install --frozen-lockfile && bun run build'
       - name: Build DuckDB extension repository
         run: |
           mkdir -p site
