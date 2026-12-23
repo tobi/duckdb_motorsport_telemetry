@@ -23,7 +23,7 @@ version = "1.5.3"
 source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52701e9d9afd0ef5b61fca77f9899316107"
 dependencies = [
  "blake3",
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "thiserror",
 ]
 
@@ -139,7 +139,7 @@ name = "cosworth-telemetry"
 version = "1.5.3"
 source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52701e9d9afd0ef5b61fca77f9899316107"
 dependencies = [
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "thiserror",
 ]
 
@@ -241,9 +241,9 @@ dependencies = [
  "glob",
  "motec-telemetry",
  "motorsport-telemetry",
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "racelogic-telemetry",
- "telemetry-format",
+ "telemetry-format 1.4.0",
  "thiserror",
 ]
 
@@ -523,7 +523,7 @@ name = "motec-telemetry"
 version = "1.5.3"
 source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52701e9d9afd0ef5b61fca77f9899316107"
 dependencies = [
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "quick-xml",
  "thiserror",
 ]
@@ -538,16 +538,27 @@ dependencies = [
  "cosworth-telemetry",
  "globset",
  "motec-telemetry",
- "motorsport-telemetry-core",
- "motorsport-track-atlas",
+ "motorsport-telemetry-core 1.5.3",
+ "motorsport-track-atlas 1.5.3",
  "racelogic-telemetry",
  "serde",
  "serde_json",
  "serde_yaml",
- "telemetry-format",
+ "telemetry-format 1.5.3",
  "telemetry-passes",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "motorsport-telemetry-core"
+version = "1.4.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.0#371438f493ddc6722e333cf01cead1990e93f2ef"
+dependencies = [
+ "jiff",
+ "memmap2",
+ "motorsport-track-atlas 1.4.0",
+ "serde_json",
 ]
 
 [[package]]
@@ -557,7 +568,16 @@ source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52
 dependencies = [
  "jiff",
  "memmap2",
- "motorsport-track-atlas",
+ "motorsport-track-atlas 1.5.3",
+ "serde_json",
+]
+
+[[package]]
+name = "motorsport-track-atlas"
+version = "1.4.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.0#371438f493ddc6722e333cf01cead1990e93f2ef"
+dependencies = [
+ "serde",
  "serde_json",
 ]
 
@@ -672,7 +692,7 @@ name = "racelogic-telemetry"
 version = "1.5.3"
 source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52701e9d9afd0ef5b61fca77f9899316107"
 dependencies = [
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "thiserror",
 ]
 
@@ -840,12 +860,27 @@ dependencies = [
 
 [[package]]
 name = "telemetry-format"
+version = "1.4.0"
+source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.4.0#371438f493ddc6722e333cf01cead1990e93f2ef"
+dependencies = [
+ "blake3",
+ "itoa",
+ "motorsport-telemetry-core 1.4.0",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "zmij",
+ "zstd 0.13.6",
+]
+
+[[package]]
+name = "telemetry-format"
 version = "1.5.3"
 source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52701e9d9afd0ef5b61fca77f9899316107"
 dependencies = [
  "blake3",
  "itoa",
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "serde",
  "serde_json",
  "thiserror",
@@ -859,7 +894,7 @@ name = "telemetry-passes"
 version = "1.5.3"
 source = "git+https://github.com/tobi/motorsport-telemetry-rs?tag=v1.5.3#e36ab52701e9d9afd0ef5b61fca77f9899316107"
 dependencies = [
- "motorsport-telemetry-core",
+ "motorsport-telemetry-core 1.5.3",
  "thiserror",
 ]
 
